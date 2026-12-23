@@ -466,8 +466,8 @@ async function wcLoadStockQuote(){
  try{
   const response=await fetch("/api/market?action=quote&market="+(stockMarket==="Global"?"Global":"US")+"&symbol="+encodeURIComponent(currentSymbol),{cache:"no-store"});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Stock quote unavailable");
-  updatePrice(data.price);$("connection").textContent="Stock quote · refreshed";return true;
-  $("chartDataNotice").innerHTML='Stock market data by <a href="https://twelvedata.com" target="_blank" rel="noopener">Twelve Data</a>. Quote refreshed periodically; provider timestamp: '+(data.timestamp?new Date(Number(data.timestamp)*1000).toLocaleTimeString():"not supplied")+'.';
+  updatePrice(data.price);$("connection").textContent="Stock quote · refreshed";
+  $("chartDataNotice").innerHTML='Stock market data by <a href="https://twelvedata.com" target="_blank" rel="noopener">Twelve Data</a>. Quote refreshed periodically; provider timestamp: '+(data.timestamp?new Date(Number(data.timestamp)*1000).toLocaleTimeString():"not supplied")+'.';return true;
  }catch(e){$("connection").textContent=e.message.includes("commercial-display")?"Awaiting commercial license":"Stock quote unavailable";$("dashPrice").textContent=e.message;return false;}
 }
 function wcSelectStock(symbol,market){showPage("dashboard");changeSymbol(symbol,"stock",market||"US");}
