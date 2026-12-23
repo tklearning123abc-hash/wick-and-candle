@@ -334,9 +334,16 @@ function setData(candles){
 }
 async function loadCandles(){
  try{
-  const url=`https://api.binance.com/api/v3/klines?symbol=${currentSymbol}&interval=${interval}&limit=500`;
-  const res=await fetch(url);if(!res.ok)throw Error("Market data unavailable");
-  const rows=await res.json();
+  const urls=[
+   `https://api.binance.com/api/v3/klines?symbol=${currentSymbol}&interval=${interval}&limit=500`,
+   `https://data-api.binance.vision/api/v3/klines?symbol=${currentSymbol}&interval=${interval}&limit=500`
+  ];
+  let rows,lastError;
+  for(const url of urls){
+   try{const res=await fetch(url,{cache:"no-store"});if(!res.ok)throw Error("HTTP "+res.status);rows=await res.json();if(Array.isArray(rows)&&rows.length)break;throw Error("Empty market response")}
+   catch(err){lastError=err}
+  }
+  if(!rows||!rows.length)throw lastError||Error("Market data unavailable");
   const candles=rows.map(r=>({time:Math.floor(r[0]/1000),open:+r[1],high:+r[2],low:+r[3],close:+r[4],volume:+r[5]}));
   setData(candles);$("connection").textContent="Connected";
   updatePrice(candles[candles.length-1].close);
@@ -424,11 +431,19 @@ function renderMarkets(){
 }
 async function loadTickers(){
  try{
-  const r=await fetch("https://api.binance.com/api/v3/ticker/24hr");
-  const data=await r.json();
+  let data,lastError;
+  for(const url of ["https://api.binance.com/api/v3/ticker/24hr","https://data-api.binance.vision/api/v3/ticker/24hr"]){
+   try{const r=await fetch(url,{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);data=await r.json();if(Array.isArray(data)&&data.length)break;throw Error("Empty ticker response")}
+   catch(err){lastError=err}
+  }
+  if(!data||!data.length)throw lastError||Error("Ticker data unavailable");
   symbols.forEach(s=>{const t=data.find(x=>x.symbol===s);if(t){prices[s]=+t.lastPrice;changes[s]=+t.priceChangePercent}});
   renderMarkets();
- }catch(e){}
+ }catch(e){
+  $("connection").textContent="Unavailable";
+  $("dashPrice").textContent="Market feed unavailable: "+(e?.message||"connection error");
+  $("marketRows").innerHTML='<tr><td colspan="4">Live market data could not be reached. Retry in a moment.</td></tr>';
+ }
 }
 
 function placeOrder(side){
