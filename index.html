@@ -1,0 +1,254 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101010">
+<title>Wick & Candle — Trade. Invest. Master.</title>
+<style>
+:root {
+  --bg:#0b0d10;--panel:#14171c;--panel2:#1b2027;
+  --gold:#d6ad60;--text:#f4f1e9;--muted:#9299a4;
+  --green:#20bd8a;--red:#ed626d;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+font-family:Arial,sans-serif}
+header{height:70px;padding:0 5%;display:flex;align-items:center;
+justify-content:space-between;border-bottom:1px solid #292d34}
+.logo{font-size:22px;font-weight:800;color:var(--gold)}
+.logo span{color:white}
+nav{display:flex;gap:22px;flex-wrap:wrap}
+nav a{color:var(--muted);text-decoration:none;font-size:13px;cursor:pointer}
+nav a:hover,nav a.active{color:var(--gold)}
+main{max-width:1450px;margin:auto;padding:30px 5%}
+h1{font-size:32px;margin:5px 0}
+h2{font-size:19px}
+.muted{color:var(--muted)}
+.gold{color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:25px 0}
+.card{background:var(--panel);border:1px solid #292e36;
+border-radius:12px;padding:20px}
+.metric{font-size:25px;font-weight:bold;margin-top:12px}
+.layout{display:grid;grid-template-columns:2fr 1fr;gap:18px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+button,select,input{background:var(--panel2);color:white;
+border:1px solid #353b45;border-radius:7px;padding:10px;cursor:pointer}
+button:hover{border-color:var(--gold)}
+button.active{background:var(--gold);color:#111}
+canvas{width:100%;height:340px;display:block}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+td,th{text-align:left;padding:13px 8px;border-bottom:1px solid #292e36}
+th{color:var(--muted);font-size:12px}
+.up{color:var(--green)}.down{color:var(--red)}
+.page{display:none}.page.active{display:block}
+.lesson{padding:15px 0;border-bottom:1px solid #292e36}
+footer{text-align:center;padding:35px;color:var(--muted)}
+@media(max-width:800px){
+.grid{grid-template-columns:repeat(2,1fr)}
+.layout{grid-template-columns:1fr}
+header{height:auto;padding:18px;gap:15px;flex-direction:column}
+nav{justify-content:center}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">WICK <span>&</span> CANDLE</div>
+ <nav>
+  <a class="active" onclick="showPage('home',this)">Overview</a>
+  <a onclick="showPage('markets',this)">Markets</a>
+  <a onclick="showPage('paper',this)">Paper Trading</a>
+  <a onclick="showPage('academy',this)">Academy</a>
+  <a onclick="showPage('profile',this)">Profile</a>
+ </nav>
+</header>
+<main>
+<section id="home" class="page active">
+ <p class="gold">TRADE. INVEST. MASTER.</p>
+ <h1>Master the markets.</h1>
+ <p class="muted">Your trading journey starts here.</p>
+ <div class="grid">
+  <div class="card"><div class="muted">Market status</div><div class="metric gold">DEMO</div></div>
+  <div class="card"><div class="muted">Paper balance</div><div class="metric" id="balance">$100,000</div></div>
+  <div class="card"><div class="muted">Open positions</div><div class="metric" id="positions">0</div></div>
+  <div class="card"><div class="muted">Today's change</div><div class="metric up">+0.00%</div></div>
+ </div>
+ <div class="layout">
+  <div class="card">
+   <h2>Market overview</h2>
+   <p class="muted">Illustrative demo price chart — not live market data.</p>
+   <div class="toolbar">
+    <select id="symbol" onchange="drawChart()">
+     <option value="AAPL">AAPL</option><option value="MSFT">MSFT</option>
+     <option value="NVDA">NVDA</option><option value="TSLA">TSLA</option>
+     <option value="SPY">SPY</option>
+    </select>
+    <select id="chartType" onchange="drawChart()">
+     <option value="candle">Candles</option>
+     <option value="line">Line</option>
+     <option value="area">Area</option>
+    </select>
+    <select id="timeframe" onchange="drawChart()">
+     <option>1D</option><option>1W</option><option>1M</option><option>1Y</option>
+    </select>
+   </div>
+   <canvas id="chart" width="1000" height="400"></canvas>
+  </div>
+  <div class="card">
+   <h2>Watchlist</h2>
+   <table>
+    <tr><th>Symbol</th><th>Demo price</th></tr>
+    <tr><td>AAPL</td><td>$192.40</td></tr>
+    <tr><td>MSFT</td><td>$425.20</td></tr>
+    <tr><td>NVDA</td><td>$138.85</td></tr>
+    <tr><td>TSLA</td><td>$248.50</td></tr>
+    <tr><td>SPY</td><td>$590.10</td></tr>
+   </table>
+  </div>
+ </div>
+</section>
+
+<section id="markets" class="page">
+ <h1>Markets</h1><p class="muted">Explore illustrative market data.</p>
+ <div class="card"><h2>Market watch</h2>
+ <table><tr><th>Symbol</th><th>Price</th><th>Change</th></tr>
+ <tr><td>AAPL</td><td>$192.40</td><td class="up">+1.2%</td></tr>
+ <tr><td>MSFT</td><td>$425.20</td><td class="up">+0.8%</td></tr>
+ <tr><td>NVDA</td><td>$138.85</td><td class="down">-0.5%</td></tr>
+ <tr><td>TSLA</td><td>$248.50</td><td class="up">+2.1%</td></tr>
+ </table></div>
+</section>
+
+<section id="paper" class="page">
+ <h1>Paper Trading</h1>
+ <p class="muted">Practice with virtual money. No real trades are placed.</p>
+ <div class="grid">
+  <div class="card"><div class="muted">Virtual cash</div><div class="metric" id="paperBalance">$100,000</div></div>
+  <div class="card"><div class="muted">Positions</div><div class="metric" id="paperPositions">0</div></div>
+ </div>
+ <div class="card">
+  <h2>Place a simulated trade</h2>
+  <div class="toolbar">
+   <select id="tradeSymbol"><option>AAPL</option><option>MSFT</option><option>NVDA</option><option>TSLA</option></select>
+   <input id="quantity" type="number" min="1" value="1" placeholder="Shares">
+   <button onclick="trade('buy')">Buy</button>
+   <button onclick="trade('sell')">Sell</button>
+  </div>
+  <p id="tradeMessage" class="muted">Demo prices are used for simulated orders.</p>
+  <h2>Order history</h2>
+  <table><tbody id="history"><tr><td>No orders yet.</td></tr></tbody></table>
+ </div>
+</section>
+
+<section id="academy" class="page">
+ <h1>Trading Academy</h1>
+ <p class="muted">Build your knowledge one lesson at a time.</p>
+ <div class="card">
+  <div class="lesson"><b>01 — Introduction to the stock market</b><p class="muted">Learn what stocks and exchanges are.</p><button onclick="complete(this)">Mark complete</button></div>
+  <div class="lesson"><b>02 — Understanding candlesticks</b><p class="muted">Learn open, high, low and close.</p><button onclick="complete(this)">Mark complete</button></div>
+  <div class="lesson"><b>03 — Support and resistance</b><p class="muted">Explore important price levels.</p><button onclick="complete(this)">Mark complete</button></div>
+  <div class="lesson"><b>04 — Risk management</b><p class="muted">Learn about risk and position sizing.</p><button onclick="complete(this)">Mark complete</button></div>
+ </div>
+</section>
+
+<section id="profile" class="page">
+ <h1>Your Profile</h1>
+ <div class="card">
+  <h2>Personalize your profile</h2>
+  <p class="muted">Your profile settings are stored in this browser.</p>
+  <p>Display name</p><input id="displayName" placeholder="Your name">
+  <p>Bio</p><input id="bio" placeholder="Tell us about yourself">
+  <p>Accent color</p><input type="color" id="accent" value="#d6ad60" onchange="changeAccent()">
+  <p><button onclick="saveProfile()">Save profile</button></p>
+  <p id="profileMessage" class="muted"></p>
+ </div>
+</section>
+</main>
+<footer>WICK & CANDLE · TRADE. INVEST. MASTER.<br>
+Demo platform. Prices are simulated, not live market quotes.</footer>
+<script>
+let cash=100000, positions={}, orders=[];
+const prices={AAPL:192.40,MSFT:425.20,NVDA:138.85,TSLA:248.50};
+function showPage(id,link){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ document.querySelectorAll('nav a').forEach(a=>a.classList.remove('active'));
+ if(link)link.classList.add('active');
+}
+function drawChart(){
+ const c=document.getElementById('chart'),ctx=c.getContext('2d');
+ const w=c.width,h=c.height;ctx.clearRect(0,0,w,h);
+ const symbol=document.getElementById('symbol').value;
+ let seed=symbol.split('').reduce((a,b)=>a+b.charCodeAt(0),0);
+ let price=prices[symbol],data=[];
+ for(let i=0;i<55;i++){
+  seed=(seed*9301+49297)%233280;
+  let move=(seed/233280-.48)*price*.025;
+  let open=price;price=Math.max(1,price+move);
+  data.push({o:open,c:price,h:Math.max(open,price)+Math.abs(move)*.5,
+  l:Math.min(open,price)-Math.abs(move)*.5});
+ }
+ const min=Math.min(...data.map(d=>d.l)),max=Math.max(...data.map(d=>d.h));
+ const y=v=>h-25-(v-min)/(max-min)*(h-55);
+ ctx.strokeStyle='#292e36';ctx.lineWidth=1;
+ for(let i=0;i<6;i++){let yy=20+i*(h-45)/5;ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(w,yy);ctx.stroke();}
+ const type=document.getElementById('chartType').value;
+ if(type==='line'||type==='area'){
+  ctx.beginPath();data.forEach((d,i)=>i?ctx.lineTo(i*w/data.length,y(d.c)):ctx.moveTo(i*w/data.length,y(d.c)));
+  if(type==='area'){ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fillStyle='rgba(214,173,96,.13)';ctx.fill();}
+  ctx.strokeStyle='#d6ad60';ctx.lineWidth=3;ctx.stroke();
+ }else{
+  let cw=w/data.length*.55;
+  data.forEach((d,i)=>{
+   let x=i*w/data.length+cw*.4,up=d.c>=d.o;
+   ctx.strokeStyle=up?'#20bd8a':'#ed626d';
+   ctx.fillStyle=ctx.strokeStyle;
+   ctx.beginPath();ctx.moveTo(x+cw/2,y(d.h));ctx.lineTo(x+cw/2,y(d.l));ctx.stroke();
+   let top=Math.min(y(d.o),y(d.c)),height=Math.max(2,Math.abs(y(d.o)-y(d.c)));
+   ctx.fillRect(x,top,cw,height);
+  });
+ }
+ ctx.fillStyle='#9299a4';ctx.font='14px Arial';
+ ctx.fillText(symbol+' · DEMO DATA',12,18);
+}
+function trade(side){
+ const symbol=document.getElementById('tradeSymbol').value;
+ const qty=Math.floor(Number(document.getElementById('quantity').value));
+ const cost=prices[symbol]*qty;
+ if(!Number.isFinite(qty)||qty<1){tradeMessage.textContent='Enter a valid share quantity.';return;}
+ positions[symbol]=positions[symbol]||0;
+ if(side==='buy'){
+  if(cost>cash){tradeMessage.textContent='Not enough virtual cash.';return;}
+  cash-=cost;positions[symbol]+=qty;
+ }else{
+  if(positions[symbol]<qty){tradeMessage.textContent='Not enough shares to sell.';return;}
+  cash+=cost;positions[symbol]-=qty;
+ }
+ orders.unshift({side,symbol,qty,cost});
+ tradeMessage.textContent=side.toUpperCase()+' order simulated successfully.';
+ updateTrading();
+}
+function updateTrading(){
+ balance.textContent='$'+cash.toLocaleString('en-US',{maximumFractionDigits:2});
+ paperBalance.textContent=balance.textContent;
+ let count=Object.values(positions).reduce((a,b)=>a+b,0);
+ positionsElement(count);
+ history.innerHTML=orders.length?orders.map(o=>'<tr><td>'+o.side.toUpperCase()+'</td><td>'+o.symbol+'</td><td>'+o.qty+'</td><td>$'+o.cost.toFixed(2)+'</td></tr>').join(''):'<tr><td>No orders yet.</td></tr>';
+}
+function positionsElement(n){positionsCount.textContent=n;paperPositions.textContent=n;}
+const positionsCount=document.getElementById('positions');
+function complete(btn){btn.textContent='Completed ✓';btn.disabled=true;btn.style.color='#20bd8a';}
+function saveProfile(){
+ localStorage.setItem('wcName',displayName.value);
+ localStorage.setItem('wcBio',bio.value);
+ profileMessage.textContent='Profile saved on this device.';
+}
+function changeAccent(){document.documentElement.style.setProperty('--gold',accent.value);}
+displayName.value=localStorage.getItem('wcName')||'';
+bio.value=localStorage.getItem('wcBio')||'';
+drawChart();updateTrading();
+</script>
+</body>
+</html>
