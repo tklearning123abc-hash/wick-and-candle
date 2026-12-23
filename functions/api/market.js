@@ -4,9 +4,11 @@
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const intervals=new Set(["1min","5min","15min","30min","1h","4h","1day","1week","1month"]);
 export async function onRequestGet({request,env}){
- const u=new URL(request.url),action=u.searchParams.get("action"),symbol=(u.searchParams.get("symbol")||"").trim().toUpperCase();
+ const u=new URL(request.url),action=u.searchParams.get("action"),symbol=(u.searchParams.get("symbol")||"").trim().toUpperCase(),market=u.searchParams.get("market")||"US";
  if(!["quote","history","search"].includes(action))return json({error:"Unsupported market-data action."},400);
  if(!symbol||symbol.length>32||!/^[A-Z0-9._:-]+$/.test(symbol))return json({error:"A valid stock symbol is required."},400);
+ if(!["US","Global"].includes(market))return json({error:"Unsupported market region."},400);
+ if(market==="Global"&&env.WC_INTL_DATA_LICENSE!=="approved")return json({error:"International stock data is disabled until Twelve Data confirms the required regional commercial and exchange licenses.",code:"INTERNATIONAL_LICENSE_NOT_ENABLED"},503);
  if(env.WC_MARKET_DATA_MODE!=="commercial"||env.WC_MARKET_DATA_LICENSE!=="approved")return json({error:"Public stock data is disabled pending written commercial-display and exchange-license approval.",code:"LICENSE_NOT_ENABLED"},503);
  if(!env.TWELVE_DATA_API_KEY)return json({error:"Server-side market-data API key is not configured.",code:"PROVIDER_KEY_MISSING"},503);
  let endpoint=action,params={symbol,apikey:env.TWELVE_DATA_API_KEY};
