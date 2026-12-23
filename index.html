@@ -202,7 +202,7 @@ h1{font-size:25px;margin:0 0 7px;letter-spacing:-.7px}
       </div>
       <div class="toolbar-group"><span class="small" id="drawStatus">Drawing: off</span></div>
     </div>
-    <div class="chart-wrap"><div id="chart"></div><canvas id="drawLayer"></canvas></div>
+    <div class="chart-wrap"><div id="chart"></div><canvas id="drawLayer"></canvas><div id="tvStockChart" style="display:none;width:100%;height:620px;min-height:420px"></div></div>
     <div class="small" id="chartDataNotice" style="margin-top:10px">Crypto market data: Binance public API. Stock data: Twelve Data commercial feed, pending written licensing approval.</div>
   </div>
   <div class="grid" style="grid-template-columns:1fr 1fr">
@@ -222,7 +222,7 @@ h1{font-size:25px;margin:0 0 7px;letter-spacing:-.7px}
     </div>
     <div class="stock-meta"><span class="small" id="stockCount">Preparing stock directory…</span><span class="stock-source">US listings sourced from Nasdaq Trader symbol directories. International list contains major cross-market listings.</span></div>
     <div class="stock-table-wrap"><table class="table"><thead><tr><th>COMPANY</th><th>TICKER</th><th>EXCHANGE</th><th>MARKET</th><th></th></tr></thead><tbody id="stockRows"><tr><td colspan="4">Loading stock listings…</td></tr></tbody></table></div>
-    <div class="notice">Select a listing to open its stock chart. Public quotes remain disabled until Twelve Data confirms commercial display rights and any required exchange licenses. International real-time coverage also requires separate approval.</div>
+    <div class="notice">Select a listing to open its stock chart. Stock charts are displayed by TradingView. Exchange data may be real-time, delayed, or unavailable depending on the market.</div>
   </div>
   <div class="card" style="margin-top:16px">
     <div class="section-head"><h2>Cryptocurrency market watch</h2><span class="pill">Binance public feed</span></div>
@@ -399,17 +399,7 @@ function setData(candles){
  redrawDrawings();
 }
 async function loadCandles(){
- if(assetType==="stock"){
-  try{
-   const tdInterval=({"1m":"1min","5m":"5min","15m":"15min","30m":"30min","1h":"1h","4h":"4h","1d":"1day","1w":"1week"})[interval]||"15min";
-   const response=await fetch("/api/market?action=history&market="+(stockMarket==="Global"?"Global":"US")+"&symbol="+encodeURIComponent(currentSymbol)+"&interval="+encodeURIComponent(tdInterval),{cache:"no-store"});
-   const result=await response.json();if(!response.ok)throw new Error(result.error||"Stock history unavailable");
-   const candles=(result.values||[]).map(v=>{let dt=String(v.datetime||"");if(!/[zZ]|[+-]\d\d:?\d\d$/.test(dt))dt+="Z";return {time:Math.floor(Date.parse(dt)/1000),open:+v.open,high:+v.high,low:+v.low,close:+v.close,volume:+(v.volume||0)}}).filter(c=>Number.isFinite(c.time)&&Number.isFinite(c.close)).reverse();
-   if(!candles.length)throw new Error("No historical stock candles were returned");
-   setData(candles);$("connection").textContent="Stock history connected";$("dashPrice").textContent="Loading stock quote…";$("dashSymbol").textContent=currentSymbol;
-   await wcLoadStockQuote();return;
-  }catch(e){setData([]);$("connection").textContent=e.message.includes("commercial-display")?"Awaiting data license":"Stock data unavailable";$("dashSymbol").textContent=currentSymbol;$("dashPrice").textContent=e.message;return;}
- }
+ if(assetType==="stock"){return;}
  try{
   const urls=[
    `https://api.binance.com/api/v3/klines?symbol=${currentSymbol}&interval=${interval}&limit=500`,
@@ -433,13 +423,44 @@ function updatePrice(p){
  if(Array.from($("tradeSymbol").options).some(o=>o.value===currentSymbol))$("tradeSymbol").value=currentSymbol;
  updateEstimate();renderAccount();renderMarkets();
 }
+function wcTradingViewSymbol(symbol,market){
+ const row=wcStockDirectory.find(x=>x.symbol===symbol);
+ const ex=(row?.exchange||"").toUpperCase();
+ if(market==="Global"){
+  const map={"LONDON":"LSE","TOKYO":"TSE","HONG KONG":"HKEX","HONGKONG":"HKEX","TORONTO":"TSX","FRANKFURT":"XETR","XETRA":"XETR","PARIS":"EURONEXT","AMSTERDAM":"EURONEXT","STOCKHOLM":"OMXSTO","HELSINKI":"OMXH","SYDNEY":"ASX"};
+  for(const [key,val] of Object.entries(map)){if(ex.includes(key))return val+":"+symbol;}
+ }
+ return (ex.includes("NASDAQ")?"NASDAQ":"NYSE")+":"+symbol;
+}
+function wcShowTradingViewStock(){
+ $("chart").style.display="none";$("drawLayer").style.display="none";$("tvStockChart").style.display="block";
+ $("dashSymbol").textContent=currentSymbol;
+ $("dashPrice").textContent="Quote shown in TradingView chart";
+ $("connection").textContent="TradingView chart";
+ $("chartDataNotice").innerHTML='Chart and market data by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a>. Exchange data may be delayed or require exchange entitlements.';
+ $("dashIntervals").style.display="none";
+ $("chartType").parentElement.style.display="none";
+ $("volumeToggle").style.display="none";
+ $("drawTrend").parentElement.parentElement.style.display="none";
+ const host=$("tvStockChart");host.innerHTML="";
+ const mount=document.createElement("div");mount.className="tradingview-widget-container";mount.style.height="100%";mount.style.width="100%";
+ const widget=document.createElement("div");widget.className="tradingview-widget-container__widget";widget.style.height="calc(100% - 32px)";widget.style.width="100%";
+ const attribution=document.createElement("div");attribution.className="tradingview-widget-copyright";attribution.innerHTML='<a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank"><span class="blue-text">Track all markets on TradingView</span></a>';
+ const script=document.createElement("script");script.type="text/javascript";script.async=true;script.src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
+ script.text=JSON.stringify({autosize:true,symbol:wcTradingViewSymbol(currentSymbol,stockMarket),interval:({"1m":"1","5m":"5","15m":"15","30m":"30","1h":"60","4h":"240","1d":"D","1w":"W"})[interval]||"15",timezone:"America/Chicago",theme:"dark",style:"1",locale:"en",allow_symbol_change:true,calendar:false,support_host:"https://www.tradingview.com"});
+ mount.append(widget,attribution,script);host.appendChild(mount);
+}
+function wcShowCryptoChart(){
+ $("tvStockChart").style.display="none";$("tvStockChart").innerHTML="";
+ $("chart").style.display="block";$("drawLayer").style.display="block";
+ $("dashIntervals").style.display="";$("chartType").parentElement.style.display="";$("volumeToggle").style.display="";
+ $("drawTrend").parentElement.parentElement.style.display="";
+}
 function connectSocket(){
  if(socket){socket.onclose=null;socket.close();socket=null;}
  if(stockQuoteTimer){clearInterval(stockQuoteTimer);stockQuoteTimer=null;}
- if(assetType==="stock"){
-  $("chartDataNotice").innerHTML='Stock market data by <a href="https://twelvedata.com" target="_blank" rel="noopener">Twelve Data</a>. Public feed disabled until commercial and exchange licensing is approved.';
-  wcLoadStockQuote().then(ready=>{if(ready&&assetType==="stock")stockQuoteTimer=setInterval(wcLoadStockQuote,15000);});return;
- }
+ if(assetType==="stock"){wcShowTradingViewStock();return;}
+ wcShowCryptoChart();
  $("chartDataNotice").textContent="Crypto market data: Binance public API. Crypto prices are live; this is not a stock-market feed.";
  socket=new WebSocket(`wss://stream.binance.com:9443/ws/${currentSymbol.toLowerCase()}@kline_${interval}`);
  socket.onmessage=e=>{
@@ -449,27 +470,20 @@ function connectSocket(){
   if(rawCandles.length&&rawCandles[rawCandles.length-1].time===c.time)rawCandles[rawCandles.length-1]=c;
   else rawCandles.push(c);
   if(rawCandles.length>500)rawCandles.shift();
-  // Update the latest candle without replacing the entire chart.
   if(chartMode==="line"||chartMode==="area")mainSeries.update({time:c.time,value:c.close});
   else mainSeries.update(c);
   if(showVolume)volumeSeries.update({time:c.time,value:c.volume,color:c.close>=c.open?(settings.up||"#22c58b")+"77":(settings.down||"#ef626c")+"77"});
   updatePrice(c.close);
  };
- socket.onclose=()=>{$("connection").textContent="Reconnecting…";setTimeout(()=>{if(currentSymbol)connectSocket()},4000)};
+ socket.onclose=()=>{$("connection").textContent="Reconnecting…";setTimeout(()=>{if(currentSymbol&&assetType==="crypto")connectSocket()},4000)};
  socket.onerror=()=>{$("connection").textContent="Connection issue"};
 }
 async function changeSymbol(s,type="crypto",market="US"){
- assetType=type;stockMarket=market;currentSymbol=s;await loadCandles();connectSocket();
+ assetType=type;stockMarket=market;currentSymbol=s;
+ if(type==="stock"){connectSocket();return;}
+ await loadCandles();connectSocket();
 }
-async function wcLoadStockQuote(){
- if(assetType!=="stock")return;
- try{
-  const response=await fetch("/api/market?action=quote&market="+(stockMarket==="Global"?"Global":"US")+"&symbol="+encodeURIComponent(currentSymbol),{cache:"no-store"});
-  const data=await response.json();if(!response.ok)throw new Error(data.error||"Stock quote unavailable");
-  updatePrice(data.price);$("connection").textContent="Stock quote · refreshed";
-  $("chartDataNotice").innerHTML='Stock market data by <a href="https://twelvedata.com" target="_blank" rel="noopener">Twelve Data</a>. Quote refreshed periodically; provider timestamp: '+(data.timestamp?new Date(Number(data.timestamp)*1000).toLocaleTimeString():"not supplied")+'.';return true;
- }catch(e){$("connection").textContent=e.message.includes("commercial-display")?"Awaiting commercial license":"Stock quote unavailable";$("dashPrice").textContent=e.message;return false;}
-}
+async function wcLoadStockQuote(){return false;}
 function wcSelectStock(symbol,market){showPage("dashboard");changeSymbol(symbol,"stock",market||"US");}
 document.querySelectorAll("[data-interval]").forEach(b=>b.addEventListener("click",()=>{
  interval=b.dataset.interval;
