@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101114">
+<title>Wick & Candle — Trade. Invest. Master.</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root {
+  --bg:#101114;--panel:#181a20;--panel2:#20232b;--border:#30333c;
+  --text:#f1f1f3;--muted:#9296a3;--gold:#d9ad55;
+  --green:#22c58b;--red:#ef626c;--accent:#d9ad55;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app{display:flex;min-height:100vh}
+.sidebar{width:235px;background:#14161b;border-right:1px solid var(--border);padding:23px 15px;display:flex;flex-direction:column;flex-shrink:0}
+.brand{font-size:21px;font-weight:800;letter-spacing:-.8px;padding:8px 10px 4px}
+.brand span{color:var(--gold)}
+.tagline{font-size:10px;letter-spacing:2px;color:var(--muted);padding:0 10px 28px}
+.nav-label{font-size:10px;color:#707583;letter-spacing:1.5px;padding:14px 10px 8px}
+.nav button{width:100%;border:0;background:transparent;color:#aeb2bd;text-align:left;padding:12px 13px;border-radius:8px;margin:2px 0;font-size:13px}
+.nav button:hover,.nav button.active{background:#282a30;color:var(--gold)}
+.sidebar-bottom{margin-top:auto}
+.premium-card{background:linear-gradient(145deg,#322a1b,#211e19);border:1px solid #6d542c;border-radius:10px;padding:14px;margin:15px 3px}
+.premium-card b{color:var(--gold)}
+.premium-card p{font-size:11px;color:#c3b9a7;line-height:1.5}
+.premium-card button{width:100%;background:var(--gold);border:0;border-radius:6px;padding:9px;font-weight:700;color:#17130c}
+.main{flex:1;min-width:0}
+.topbar{height:67px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 27px;gap:15px}
+.top-left{display:flex;align-items:center;gap:12px}
+.status{font-size:11px;color:var(--green);background:#173027;padding:7px 10px;border-radius:20px}
+.top-right{display:flex;align-items:center;gap:12px}
+.avatar{width:33px;height:33px;border-radius:50%;background:#3c3324;color:var(--gold);display:grid;place-items:center;font-weight:700}
+.content{padding:26px;max-width:1600px;margin:auto}
+.page{display:none}.page.active{display:block}
+h1{font-size:25px;margin:0 0 7px;letter-spacing:-.7px}
+.subtitle{font-size:13px;color:var(--muted);margin-bottom:23px}
+.grid{display:grid;gap:15px}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:11px;padding:17px;min-width:0}
+.stat-label{font-size:11px;color:var(--muted)}
+.stat-value{font-size:24px;font-weight:700;margin:10px 0 5px}
+.positive{color:var(--green)}.negative{color:var(--red)}
+.small{font-size:11px;color:var(--muted)}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px;gap:10px}
+.section-head h2{font-size:15px;margin:0}
+.chart-card{padding:16px;margin-bottom:17px}
+.chart-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:13px}
+.toolbar-group{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.toolbar-group button,.toolbar-group select,.toolbar-group input{
+  background:var(--panel2);border:1px solid var(--border);color:var(--text);
+  border-radius:6px;padding:8px 10px;font-size:11px
+}
+.toolbar-group button.active{border-color:var(--accent);color:var(--accent)}
+#chart{height:430px;width:100%;position:relative}
+#drawLayer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.chart-wrap{position:relative}
+.symbol-title{font-size:18px;font-weight:700}
+.price-line{font-size:13px;color:var(--muted);margin-top:5px}
+.table{width:100%;border-collapse:collapse;font-size:12px}
+.table th{text-align:left;color:var(--muted);font-weight:500;padding:12px 9px;border-bottom:1px solid var(--border)}
+.table td{padding:13px 9px;border-bottom:1px solid #292c33}
+.table tr:last-child td{border-bottom:0}
+.pill{background:#282b32;padding:5px 8px;border-radius:5px;font-size:10px}
+.btn{border:0;border-radius:6px;padding:10px 14px;font-size:12px;font-weight:700}
+.gold{background:var(--gold);color:#17130c}
+.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
+.buy{background:#164a38;color:#63e0ae}.sell{background:#542a31;color:#ff8790}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.field label{font-size:11px;color:var(--muted)}
+.field input,.field select{width:100%;background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:11px;border-radius:6px;outline:none}
+.field input:focus,.field select:focus{border-color:var(--accent)}
+.trade-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+.trade-buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}
+.notice{font-size:11px;line-height:1.6;color:var(--muted);background:#20232b;border-radius:7px;padding:11px;margin-top:12px}
+.lesson-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lesson{min-height:150px;display:flex;flex-direction:column;justify-content:space-between}
+.lesson .level{color:var(--gold);font-size:10px;letter-spacing:1px}
+.lesson h3{font-size:15px;margin:12px 0 6px}
+.lesson p{font-size:11px;color:var(--muted);line-height:1.5}
+.locked{opacity:.65}
+.profile-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px}
+.profile-avatar{width:70px;height:70px;background:#3b3324;color:var(--gold);border-radius:50%;display:grid;place-items:center;font-size:25px;font-weight:700;margin-bottom:15px}
+.settings-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--border);font-size:12px;gap:12px}
+.settings-row input[type=color]{width:45px;height:30px;background:none;border:0}
+.settings-row select{background:var(--panel2);color:var(--text);border:1px solid var(--border);padding:7px;border-radius:5px}
+.empty{text-align:center;padding:25px;color:var(--muted);font-size:12px}
+.mobile-menu{display:none}
+@media(max-width:900px){
+ .sidebar{width:190px}.stats{grid-template-columns:repeat(2,1fr)}
+ .trade-layout{grid-template-columns:1fr}.lesson-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:650px){
+ .app{display:block}.sidebar{width:100%;height:auto;padding:12px;display:block;border-right:0;border-bottom:1px solid var(--border)}
+ .brand{display:inline-block}.tagline{display:inline-block;padding:0 0 0 8px}
+ .nav{display:flex;overflow-x:auto}.nav-label,.sidebar-bottom{display:none}
+ .nav button{white-space:nowrap;width:auto;padding:9px;font-size:11px}
+ .topbar{height:52px;padding:0 14px}.content{padding:17px 12px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .profile-layout{grid-template-columns:1fr}.lesson-grid{grid-template-columns:1fr}
+ #chart{height:340px}.form-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand">WICK <span>&</span> CANDLE</div>
+  <div class="tagline">TRADE. INVEST. MASTER.</div>
+  <div class="nav-label">WORKSPACE</div>
+  <nav class="nav">
+    <button class="active" data-page="dashboard">◫ &nbsp; Overview</button>
+    <button data-page="markets">◈ &nbsp; Markets</button>
+    <button data-page="trade">⇄ &nbsp; Trade</button>
+    <button data-page="portfolio">▤ &nbsp; Portfolio</button>
+    <button data-page="academy">▱ &nbsp; Academy</button>
+    <button data-page="profile">◎ &nbsp; Profile & Settings</button>
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="nav-label">MEMBERSHIP</div>
+    <div class="premium-card">
+      <b>✦ Premium</b>
+      <p>Unlock advanced tools, deeper analytics and exclusive learning.</p>
+      <button onclick="showPage('academy')">Explore Premium</button>
+    </div>
+    <div class="small" style="padding:10px">Wick & Candle · Beta</div>
+  </div>
+</aside>
+
+<main class="main">
+<header class="topbar">
+  <div class="top-left"><b id="pageTitle">Overview</b><span class="status">● CRYPTO DATA</span></div>
+  <div class="top-right"><span class="small" id="clock"></span><div class="avatar" id="topAvatar">W</div></div>
+</header>
+
+<div class="content">
+<section class="page active" id="dashboard">
+  <h1>Market overview</h1>
+  <div class="subtitle">Your trading workspace. Track markets, study charts and practice your strategy.</div>
+  <div class="grid stats">
+    <div class="card"><div class="stat-label">PAPER ACCOUNT BALANCE</div><div class="stat-value" id="dashBalance">$100,000.00</div><div class="small">Virtual funds</div></div>
+    <div class="card"><div class="stat-label">OPEN POSITIONS</div><div class="stat-value" id="dashPositions">0</div><div class="small">Paper trades</div></div>
+    <div class="card"><div class="stat-label">UNREALIZED P&L</div><div class="stat-value" id="dashPnl">$0.00</div><div class="small">Open positions</div></div>
+    <div class="card"><div class="stat-label">MARKET CONNECTION</div><div class="stat-value" style="font-size:17px" id="connection">Connecting…</div><div class="small">Public crypto market feed</div></div>
+  </div>
+  <div class="card chart-card">
+    <div class="section-head"><div><div class="symbol-title" id="dashSymbol">BTC / USDT</div><div class="price-line" id="dashPrice">Loading market data…</div></div><button class="btn secondary" onclick="showPage('markets')">Explore markets →</button></div>
+    <div class="chart-toolbar">
+      <div class="toolbar-group" id="dashIntervals">
+        <button data-interval="1m">1m</button><button data-interval="5m">5m</button><button data-interval="15m" class="active">15m</button><button data-interval="30m">30m</button><button data-interval="1h">1H</button><button data-interval="4h">4H</button><button data-interval="1d">1D</button><button data-interval="1w">1W</button>
+      </div>
+      <div class="toolbar-group">
+        <select id="chartType"><option value="candles">Candles</option><option value="line">Line</option><option value="area">Area</option><option value="heikin">Heikin-Ashi</option></select>
+        <button id="volumeToggle" class="active">Volume</button>
+      </div>
+    </div>
+    <div class="chart-toolbar">
+      <div class="toolbar-group">
+        <button id="drawTrend">↗ Trend line</button><button id="drawHLine">― Horizontal</button><button id="clearDraw">Clear drawings</button>
+      </div>
+      <div class="toolbar-group"><span class="small" id="drawStatus">Drawing: off</span></div>
+    </div>
+    <div class="chart-wrap"><div id="chart"></div><canvas id="drawLayer"></canvas></div>
+    <div class="small" style="margin-top:10px">Chart data: Binance public market API. Crypto prices are live; this is not a stock-market feed.</div>
+  </div>
+  <div class="grid" style="grid-template-columns:1fr 1fr">
+    <div class="card"><div class="section-head"><h2>Market watch</h2><button class="btn secondary" onclick="showPage('markets')">View all</button></div><div id="watchMini"></div></div>
+    <div class="card"><div class="section-head"><h2>Trading activity</h2><button class="btn secondary" onclick="showPage('portfolio')">Portfolio</button></div><div id="activityMini" class="empty">No trades yet. Start with a paper trade.</div></div>
+  </div>
+</section>
+
+<section class="page" id="markets">
+  <h1>Markets</h1><div class="subtitle">Explore live public cryptocurrency markets.</div>
+  <div class="card">
+    <div class="section-head"><h2>Market watch</h2><span class="pill">Live crypto feed</span></div>
+    <div style="overflow-x:auto"><table class="table"><thead><tr><th>ASSET</th><th>PRICE</th><th>24H CHANGE</th><th>ACTION</th></tr></thead><tbody id="marketRows"></tbody></table></div>
+    <div class="notice">These are cryptocurrency markets from Binance. Stocks, ETFs, options and futures are not connected in this version.</div>
+  </div>
+</section>
+
+<section class="page" id="trade">
+  <h1>Paper trading</h1><div class="subtitle">Practice order placement using virtual funds. No real money is involved.</div>
+  <div class="trade-layout">
+    <div class="card">
+      <div class="section-head"><h2>Place an order</h2><span class="pill">SIMULATED</span></div>
+      <div class="field"><label>ASSET</label><select id="tradeSymbol"><option>BTCUSDT</option><option>ETHUSDT</option><option>BNBUSDT</option><option>SOLUSDT</option><option>XRPUSDT</option><option>ADAUSDT</option></select></div>
+      <div class="form-grid">
+        <div class="field"><label>ORDER TYPE</label><select id="orderType"><option value="market">Market</option><option value="limit">Limit</option></select></div>
+        <div class="field"><label>QUANTITY</label><input type="number" id="tradeQty" value="0.01" min="0.000001" step="any"></div>
+      </div>
+      <div class="field" id="limitField" style="display:none"><label>LIMIT PRICE (USDT)</label><input type="number" id="limitPrice" min="0" step="any"></div>
+      <div class="form-grid">
+        <div class="field"><label>STOP LOSS (OPTIONAL)</label><input type="number" id="stopLoss" placeholder="Price"></div>
+        <div class="field"><label>TAKE PROFIT (OPTIONAL)</label><input type="number" id="takeProfit" placeholder="Price"></div>
+      </div>
+      <div class="notice" id="orderEstimate">Estimated order value: —</div>
+      <div class="trade-buttons"><button class="btn buy" onclick="placeOrder('buy')">BUY / LONG</button><button class="btn sell" onclick="placeOrder('sell')">SELL / SHORT</button></div>
+      <div class="notice">Paper trading only. Orders are simulated locally in this browser and are not sent to an exchange or broker.</div>
+    </div>
+    <div class="card">
+      <div class="section-head"><h2>Account summary</h2></div>
+      <div class="stat-label">VIRTUAL CASH</div><div class="stat-value" id="tradeBalance">$100,000.00</div>
+      <div class="settings-row"><span>Open positions</span><b id="tradePositions">0</b></div>
+      <div class="settings-row"><span>Open orders</span><b id="openOrders">0</b></div>
+      <div class="settings-row"><span>Realized P&L</span><b id="realizedPnl">$0.00</b></div>
+      <button class="btn secondary" style="width:100%;margin-top:17px" onclick="resetAccount()">Reset paper account</button>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px"><div class="section-head"><h2>Open positions</h2></div><div id="positionsTable"></div></div>
+  <div class="card" style="margin-top:16px"><div class="section-head"><h2>Order history</h2></div><div id="ordersTable"></div></div>
+</section>
+
+<section class="page" id="portfolio">
+  <h1>Portfolio</h1><div class="subtitle">Your simulated account performance and positions.</div>
+  <div class="grid stats">
+    <div class="card"><div class="stat-label">CASH BALANCE</div><div class="stat-value" id="portfolioBalance">$100,000</div></div>
+    <div class="card"><div class="stat-label">POSITION VALUE</div><div class="stat-value" id="positionValue">$0</div></div>
+    <div class="card"><div class="stat-label">TOTAL EQUITY</div><div class="stat-value" id="totalEquity">$100,000</div></div>
+    <div class="card"><div class="stat-label">REALIZED P&L</div><div class="stat-value" id="portfolioRealized">$0</div></div>
+  </div>
+  <div class="card"><div class="section-head"><h2>Holdings</h2></div><div id="portfolioHoldings"></div></div>
+</section>
+
+<section class="page" id="academy">
+  <h1>Trading Academy</h1><div class="subtitle">Build your knowledge, one lesson at a time.</div>
+  <div class="grid lesson-grid">
+    <div class="card lesson"><div><span class="level">BEGINNER · LESSON 01</span><h3>Introduction to financial markets</h3><p>Learn what markets are, how assets trade and why prices move.</p></div><button class="btn secondary" onclick="lesson('Introduction to financial markets','A financial market is a place where buyers and sellers exchange assets. Stocks represent ownership in companies. Bonds represent loans. Cryptocurrencies are digital assets that trade on blockchain-based networks. Prices change as supply, demand and expectations change.')">Start lesson →</button></div>
+    <div class="card lesson"><div><span class="level">BEGINNER · LESSON 02</span><h3>Understanding candlesticks</h3><p>Read open, high, low and close prices.</p></div><button class="btn secondary" onclick="lesson('Understanding candlesticks','A candlestick represents price movement over a selected period. The body shows the open and close. The wicks show the highest and lowest prices. A green candle usually means the close was above the open; a red candle usually means the close was below the open.')">Start lesson →</button></div>
+    <div class="card lesson"><div><span class="level">BEGINNER · LESSON 03</span><h3>Support and resistance</h3><p>Understand important price levels and market structure.</p></div><button class="btn secondary" onclick="lesson('Support and resistance','Support is an area where buying interest has previously slowed or stopped a decline. Resistance is an area where selling interest has previously slowed or stopped a rise. These are zones, not guaranteed turning points.')">Start lesson →</button></div>
+    <div class="card lesson"><div><span class="level">INTERMEDIATE · LESSON 04</span><h3>Risk management</h3><p>Position sizing, stop losses and risk-to-reward.</p></div><button class="btn secondary" onclick="lesson('Risk management','Risk management is the process of limiting potential losses. Traders often decide how much they are willing to risk before entering a trade. Position size can be estimated by dividing the amount at risk by the distance between entry and stop-loss prices. A stop order cannot guarantee an exact exit price.')">Start lesson →</button></div>
+    <div class="card lesson"><div><span class="level">INTERMEDIATE · LESSON 05</span><h3>Moving averages</h3><p>Learn how SMA and EMA indicators summarize price.</p></div><button class="btn secondary" onclick="lesson('Moving averages','A simple moving average calculates the average price over a selected number of periods. An exponential moving average gives more weight to recent prices. Moving averages can help summarize trends, but they lag price and do not predict the future.')">Start lesson →</button></div>
+    <div class="card lesson locked"><div><span class="level">✦ PREMIUM · ADVANCED</span><h3>Advanced technical analysis</h3><p>Advanced strategies, detailed case studies and assessments.</p></div><button class="btn secondary" onclick="alert('Premium membership and payment processing are not connected yet.')">Premium content</button></div>
+  </div>
+  <div id="lessonPanel" class="card" style="display:none;margin-top:17px"><div class="section-head"><h2 id="lessonTitle"></h2><button class="btn secondary" onclick="closeLesson()">Close</button></div><p id="lessonText" style="font-size:13px;line-height:1.8;color:var(--muted)"></p></div>
+</section>
+
+<section class="page" id="profile">
+  <h1>Profile & Settings</h1><div class="subtitle">Customize your Wick & Candle workspace.</div>
+  <div class="profile-layout">
+    <div class="card"><div class="profile-avatar" id="profileAvatar">W</div><h2 id="profileName" style="font-size:17px">Trader</h2><div class="small">Free membership</div><div class="settings-row"><span>Experience</span><b>Getting started</b></div><div class="settings-row"><span>Platform</span><b>Beta</b></div></div>
+    <div class="card">
+      <div class="section-head"><h2>Personal information</h2></div>
+      <div class="field"><label>DISPLAY NAME</label><input id="displayName" placeholder="Your name"></div>
+      <div class="field"><label>BIO</label><input id="bio" placeholder="Tell the community about yourself"></div>
+      <button class="btn gold" onclick="saveProfile()">Save profile</button>
+      <div class="section-head" style="margin-top:27px"><h2>Appearance</h2></div>
+      <div class="settings-row"><span>Theme</span><select id="themeSelect"><option value="dark">Dark</option><option value="light">Light</option></select></div>
+      <div class="settings-row"><span>Accent color</span><input type="color" id="accentPicker" value="#d9ad55"></div>
+      <div class="settings-row"><span>Up candle color</span><input type="color" id="upPicker" value="#22c58b"></div>
+      <div class="settings-row"><span>Down candle color</span><input type="color" id="downPicker" value="#ef626c"></div>
+      <button class="btn gold" style="margin-top:15px" onclick="saveAppearance()">Apply appearance</button>
+      <div class="section-head" style="margin-top:27px"><h2>Membership</h2></div>
+      <div class="notice"><b style="color:var(--gold)">Wick & Candle Premium</b><br>Advanced chart layouts, expanded indicators, advanced analytics, full courses and more are planned Premium features. Subscription checkout and automatic membership activation are not connected yet.</div>
+    </div>
+  </div>
+</section>
+</div>
+</main>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n||0).toLocaleString("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2});
+const symbols=["BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT","XRPUSDT","ADAUSDT"];
+const names={BTCUSDT:"Bitcoin",ETHUSDT:"Ethereum",BNBUSDT:"BNB",SOLUSDT:"Solana",XRPUSDT:"XRP",ADAUSDT:"Cardano"};
+let prices={},changes={},chart,mainSeries,volumeSeries,rawCandles=[],currentSymbol="BTCUSDT",interval="15m",chartMode="candles",showVolume=true;
+let drawMode="",drawings=[],pendingPoint=null;
+let account=JSON.parse(localStorage.getItem("wc-account")||"null")||{cash:100000,positions:[],orders:[],history:[],realized:0};
+let settings=JSON.parse(localStorage.getItem("wc-settings")||"{}");
+let profile=JSON.parse(localStorage.getItem("wc-profile")||"{}");
+let socket;
+
+function saveAccount(){localStorage.setItem("wc-account",JSON.stringify(account))}
+function showPage(id){
+ document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
+ $("pageTitle").textContent=({dashboard:"Overview",markets:"Markets",trade:"Paper Trading",portfolio:"Portfolio",academy:"Academy",profile:"Profile & Settings"})[id];
+ if(id==="trade"||id==="portfolio")renderAccount();
+}
+document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+
+function initChart(){
+ const el=$("chart");
+ chart=LightweightCharts.createChart(el,{
+  width:el.clientWidth,height:el.clientHeight,
+  layout:{background:{color:"#181a20"},textColor:"#aeb2bd"},
+  grid:{vertLines:{color:"#252830"},horzLines:{color:"#252830"}},
+  rightPriceScale:{borderColor:"#343740"},
+  timeScale:{borderColor:"#343740",timeVisible:true,secondsVisible:false},
+  crosshair:{mode:LightweightCharts.CrosshairMode.Normal},
+  handleScroll:true,handleScale:true
+ });
+ mainSeries=chart.addCandlestickSeries({upColor:"#22c58b",downColor:"#ef626c",borderUpColor:"#22c58b",borderDownColor:"#ef626c",wickUpColor:"#22c58b",wickDownColor:"#ef626c"});
+ volumeSeries=chart.addHistogramSeries({priceFormat:{type:"volume"},priceScaleId:""});
+ volumeSeries.priceScale().applyOptions({scaleMargins:{top:.83,bottom:0}});
+ new ResizeObserver(()=>{chart.applyOptions({width:el.clientWidth,height:el.clientHeight});resizeCanvas()}).observe(el);
+ $("drawLayer").addEventListener("click",drawingClick);
+}
+function resizeCanvas(){
+ const c=$("drawLayer"),r=$("chart").getBoundingClientRect();
+ c.width=r.width*devicePixelRatio;c.height=r.height*devicePixelRatio;
+ c.style.width=r.width+"px";c.style.height=r.height+"px";
+ redrawDrawings();
+}
+function setData(candles){
+ rawCandles=candles;
+ let data=candles;
+ if(chartMode==="heikin"){
+  let prevOpen,prevClose;
+  data=candles.map((c,i)=>{
+   const close=(c.open+c.high+c.low+c.close)/4;
+   const open=i===0?(c.open+c.close)/2:(prevOpen+prevClose)/2;
+   const row={time:c.time,open,high:Math.max(c.high,open,close),low:Math.min(c.low,open,close),close};
+   prevOpen=open;prevClose=close;return row;
+  });
+ }
+ if(chartMode==="line"||chartMode==="area"){
+  if(mainSeries)chart.removeSeries(mainSeries);
+  mainSeries=chartMode==="area"?chart.addAreaSeries({lineColor:settings.accent||"#d9ad55",topColor:"rgba(217,173,85,.28)",bottomColor:"rgba(217,173,85,0.01)",lineWidth:2}):chart.addLineSeries({color:settings.accent||"#d9ad55",lineWidth:2});
+  mainSeries.setData(data.map(c=>({time:c.time,value:c.close})));
+ }else{
+  if(mainSeries)chart.removeSeries(mainSeries);
+  mainSeries=chart.addCandlestickSeries({upColor:settings.up||"#22c58b",downColor:settings.down||"#ef626c",borderUpColor:settings.up||"#22c58b",borderDownColor:settings.down||"#ef626c",wickUpColor:settings.up||"#22c58b",wickDownColor:settings.down||"#ef626c"});
+  mainSeries.setData(data);
+ }
+ volumeSeries.setData(showVolume?candles.map(c=>({time:c.time,value:c.volume,color:c.close>=c.open?(settings.up||"#22c58b")+"77":(settings.down||"#ef626c")+"77"})):[]);
+ chart.timeScale().fitContent();
+ redrawDrawings();
+}
+async function loadCandles(){
+ try{
+  const url=`https://api.binance.com/api/v3/klines?symbol=${currentSymbol}&interval=${interval}&limit=500`;
+  const res=await fetch(url);if(!res.ok)throw Error("Market data unavailable");
+  const rows=await res.json();
+  const candles=rows.map(r=>({time:Math.floor(r[0]/1000),open:+r[1],high:+r[2],low:+r[3],close:+r[4],volume:+r[5]}));
+  setData(candles);$("connection").textContent="Connected";
+  updatePrice(candles[candles.length-1].close);
+ }catch(e){$("connection").textContent="Unavailable";$("dashPrice").textContent="Could not load public market data. Try again shortly."}
+}
+function updatePrice(p){
+ prices[currentSymbol]=p;
+ $("dashPrice").textContent=fmt(p)+" USDT";
+ $("dashSymbol").textContent=(currentSymbol.replace("USDT","")+" / USDT");
+ $("tradeSymbol").value=currentSymbol;
+ updateEstimate();renderAccount();renderMarkets();
+}
+function connectSocket(){
+ if(socket)socket.close();
+ socket=new WebSocket(`wss://stream.binance.com:9443/ws/${currentSymbol.toLowerCase()}@kline_${interval}`);
+ socket.onmessage=e=>{
+  const k=JSON.parse(e.data).k;
+  const c={time:Math.floor(k.t/1000),open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v};
+  prices[currentSymbol]=c.close;
+  if(rawCandles.length&&rawCandles[rawCandles.length-1].time===c.time)rawCandles[rawCandles.length-1]=c;
+  else rawCandles.push(c);
+  if(rawCandles.length>500)rawCandles.shift();
+  // Update the latest candle without replacing the entire chart.
+  if(chartMode==="line"||chartMode==="area")mainSeries.update({time:c.time,value:c.close});
+  else mainSeries.update(c);
+  if(showVolume)volumeSeries.update({time:c.time,value:c.volume,color:c.close>=c.open?(settings.up||"#22c58b")+"77":(settings.down||"#ef626c")+"77"});
+  updatePrice(c.close);
+ };
+ socket.onclose=()=>{$("connection").textContent="Reconnecting…";setTimeout(()=>{if(currentSymbol)connectSocket()},4000)};
+ socket.onerror=()=>{$("connection").textContent="Connection issue"};
+}
+async function changeSymbol(s){
+ currentSymbol=s;await loadCandles();connectSocket();
+}
+document.querySelectorAll("[data-interval]").forEach(b=>b.addEventListener("click",()=>{
+ interval=b.dataset.interval;
+ document.querySelectorAll("[data-interval]").forEach(x=>x.classList.toggle("active",x===b));
+ loadCandles();connectSocket();
+}));
+$("chartType").addEventListener("change",e=>{chartMode=e.target.value;setData(rawCandles)});
+$("volumeToggle").onclick=()=>{showVolume=!showVolume;$("volumeToggle").classList.toggle("active",showVolume);volumeSeries.setData(showVolume?rawCandles.map(c=>({time:c.time,value:c.volume,color:c.close>=c.open?"#22c58b77":"#ef626c77"})):[])};
+
+function setDraw(mode){
+ drawMode=mode;pendingPoint=null;
+ $("drawStatus").textContent="Drawing: "+(mode||"off");
+ $("drawTrend").classList.toggle("active",mode==="trend");
+ $("drawHLine").classList.toggle("active",mode==="horizontal");
+ $("drawLayer").style.pointerEvents=mode?"auto":"none";
+}
+$("drawTrend").onclick=()=>setDraw(drawMode==="trend"?"":"trend");
+$("drawHLine").onclick=()=>setDraw(drawMode==="horizontal"?"":"horizontal");
+$("clearDraw").onclick=()=>{drawings=[];pendingPoint=null;redrawDrawings()};
+function drawingClick(e){
+ if(!drawMode)return;
+ const rect=$("drawLayer").getBoundingClientRect();
+ const x=e.clientX-rect.left,y=e.clientY-rect.top;
+ const time=chart.timeScale().coordinateToTime(x),price=mainSeries.coordinateToPrice(y);
+ if(time===null||price===null)return;
+ const point={time,price};
+ if(drawMode==="horizontal"){drawings.push({type:"horizontal",points:[point]});setDraw("")}
+ else if(!pendingPoint){pendingPoint=point;$("drawStatus").textContent="Click a second point"}
+ else{drawings.push({type:"trend",points:[pendingPoint,point]});pendingPoint=null;setDraw("")}
+ redrawDrawings();
+}
+function redrawDrawings(){
+ const canvas=$("drawLayer");if(!canvas||!chart||!mainSeries)return;
+ const ctx=canvas.getContext("2d");ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.scale(devicePixelRatio,devicePixelRatio);
+ ctx.strokeStyle=settings.accent||"#d9ad55";ctx.fillStyle=settings.accent||"#d9ad55";ctx.lineWidth=2;
+ drawings.forEach(d=>{
+  const a=d.points[0],x1=chart.timeScale().timeToCoordinate(a.time),y1=mainSeries.priceToCoordinate(a.price);
+  if(x1==null||y1==null)return;
+  ctx.beginPath();
+  if(d.type==="horizontal"){ctx.moveTo(0,y1);ctx.lineTo(canvas.width/devicePixelRatio,y1)}
+  else{const b=d.points[1],x2=chart.timeScale().timeToCoordinate(b.time),y2=mainSeries.priceToCoordinate(b.price);if(x2==null||y2==null)return;ctx.moveTo(x1,y1);ctx.lineTo(x2,y2)}
+  ctx.stroke();
+ });
+ ctx.restore();
+}
+if(typeof ResizeObserver!=="undefined"){} 
+
+function renderMarkets(){
+ const rows=symbols.map(s=>`<tr><td><b>${names[s]}</b><div class="small">${s}</div></td><td>${prices[s]?fmt(prices[s]):"Loading…"}</td><td class="${(changes[s]||0)>=0?"positive":"negative"}">${changes[s]===undefined?"—":changes[s].toFixed(2)+"%"}</td><td><button class="btn secondary" onclick="changeSymbol('${s}');showPage('dashboard')">Chart</button></td></tr>`).join("");
+ $("marketRows").innerHTML=rows;
+ $("watchMini").innerHTML=symbols.slice(0,4).map(s=>`<div class="settings-row"><span>${names[s]}</span><b>${prices[s]?fmt(prices[s]):"—"}</b></div>`).join("");
+}
+async function loadTickers(){
+ try{
+  const r=await fetch("https://api.binance.com/api/v3/ticker/24hr");
+  const data=await r.json();
+  symbols.forEach(s=>{const t=data.find(x=>x.symbol===s);if(t){prices[s]=+t.lastPrice;changes[s]=+t.priceChangePercent}});
+  renderMarkets();
+ }catch(e){}
+}
+
+function placeOrder(side){
+ const symbol=$("tradeSymbol").value,qty=+$("tradeQty").value,type=$("orderType").value;
+ const price=prices[symbol],limit=+$("limitPrice").value;
+ const sl=+$("stopLoss").value||null,tp=+$("takeProfit").value||null;
+ if(!qty||qty<=0)return alert("Enter a valid quantity.");
+ if(type==="market"&&!price)return alert("The market price is not available yet.");
+ const orderPrice=type==="market"?price:limit;
+ if(type==="limit"&&(!limit||limit<=0))return alert("Enter a valid limit price.");
+ if(type==="market"){
+  executePaperTrade(side,symbol,qty,orderPrice,sl,tp);
+ }else{
+  account.orders.unshift({id:Date.now(),side,symbol,qty,price:limit,sl,tp,status:"Open",date:new Date().toLocaleString()});
+  saveAccount();renderAccount();alert("Limit order placed in your simulated account.");
+ }
+}
+function executePaperTrade(side,symbol,qty,price,sl,tp){
+ const cost=qty*price;
+ if(side==="buy"){
+  if(account.cash<cost)return alert("Not enough virtual cash.");
+  account.cash-=cost;
+  let pos=account.positions.find(p=>p.symbol===symbol&&p.side==="long");
+  if(pos){const total=pos.qty+qty;pos.entry=(pos.entry*pos.qty+price*qty)/total;pos.qty=total;pos.sl=sl||pos.sl;pos.tp=tp||pos.tp}
+  else account.positions.push({symbol,side:"long",qty,entry:price,sl,tp});
+ }else{
+  const pos=account.positions.find(p=>p.symbol===symbol&&p.side==="long");
+  if(!pos||pos.qty<qty)return alert("You do not have enough of this asset in your paper account to sell. Short selling is not enabled in this version.");
+  account.cash+=cost;account.realized+=(price-pos.entry)*qty;pos.qty-=qty;
+  if(pos.qty<0.00000001)account.positions=account.positions.filter(p=>p!==pos);
+ }
+ account.history.unshift({side,symbol,qty,price,date:new Date().toLocaleString()});
+ saveAccount();renderAccount();alert(`${side.toUpperCase()} paper order executed at ${fmt(price)}.`);
+}
+function processOrders(){
+ account.orders.forEach(o=>{
+  const p=prices[o.symbol];if(!p)return;
+  if((o.side==="buy"&&p<=o.price)||(o.side==="sell"&&p>=o.price)){
+   o.status="Filled";executePaperTrade(o.side,o.symbol,o.qty,p,o.sl,o.tp);
+  }
+ });
+ account.orders=account.orders.filter(o=>o.status==="Open");saveAccount();
+}
+function resetAccount(){
+ if(!confirm("Reset your paper account, positions and order history?"))return;
+ account={cash:100000,positions:[],orders:[],history:[],realized:0};saveAccount();renderAccount();
+}
+function renderAccount(){
+ const positions=account.positions||[],orders=account.orders||[];
+ let unreal=0,value=0;
+ positions.forEach(p=>{const current=prices[p.symbol]||p.entry;unreal+=(current-p.entry)*p.qty;value+=current*p.qty});
+ $("dashBalance").textContent=fmt(account.cash);
+ $("dashPositions").textContent=positions.length;
+ $("dashPnl").textContent=fmt(unreal);
+ $("tradeBalance").textContent=fmt(account.cash);
+ $("tradePositions").textContent=positions.length;
+ $("openOrders").textContent=orders.length;
+ $("realizedPnl").textContent=fmt(account.realized);
+ $("portfolioBalance").textContent=fmt(account.cash);
+ $("positionValue").textContent=fmt(value);
+ $("totalEquity").textContent=fmt(account.cash+value);
+ $("portfolioRealized").textContent=fmt(account.realized);
+ const positionHtml=positions.length?`<table class="table"><thead><tr><th>ASSET</th><th>QTY</th><th>ENTRY</th><th>MARK</th><th>UNREALIZED P&L</th></tr></thead><tbody>${positions.map(p=>{const m=prices[p.symbol]||p.entry;return `<tr><td>${p.symbol}</td><td>${p.qty}</td><td>${fmt(p.entry)}</td><td>${fmt(m)}</td><td class="${m>=p.entry?"positive":"negative"}">${fmt((m-p.entry)*p.qty)}</td></tr>`}).join("")}</tbody></table>`:'<div class="empty">No open positions.</div>';
+ $("positionsTable").innerHTML=positionHtml;$("portfolioHoldings").innerHTML=positionHtml;
+ $("ordersTable").innerHTML=orders.length?`<table class="table"><thead><tr><th>TYPE</th><th>ASSET</th><th>QTY</th><th>LIMIT</th><th>STATUS</th></tr></thead><tbody>${orders.map(o=>`<tr><td>${o.side.toUpperCase()}</td><td>${o.symbol}</td><td>${o.qty}</td><td>${fmt(o.price)}</td><td>${o.status}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">No open orders.</div>';
+ $("activityMini").innerHTML=account.history.length?account.history.slice(0,4).map(h=>`<div class="settings-row"><span>${h.side.toUpperCase()} ${h.symbol}</span><b>${fmt(h.price)}</b></div>`).join(""):'<div class="empty">No trades yet. Start with a paper trade.</div>';
+ updateEstimate();
+}
+function updateEstimate(){
+ const s=$("tradeSymbol")?.value||currentSymbol,q=+$("tradeQty")?.value||0,p=prices[s]||0;
+ if($("orderEstimate"))$("orderEstimate").textContent="Estimated order value: "+fmt(q*p)+(p?"":" · Waiting for price");
+}
+$("tradeQty").addEventListener("input",updateEstimate);
+$("tradeSymbol").addEventListener("change",updateEstimate);
+$("orderType").addEventListener("change",e=>$("limitField").style.display=e.target.value==="limit"?"block":"none");
+
+function lesson(title,body){$("lessonTitle").textContent=title;$("lessonText").textContent=body;$("lessonPanel").style.display="block";$("lessonPanel").scrollIntoView({behavior:"smooth"})}
+function closeLesson(){$("lessonPanel").style.display="none"}
+function saveProfile(){
+ profile.name=$("displayName").value.trim()||"Trader";profile.bio=$("bio").value.trim();
+ localStorage.setItem("wc-profile",JSON.stringify(profile));applyProfile();alert("Profile saved.");
+}
+function applyProfile(){
+ const name=profile.name||"Trader";$("profileName").textContent=name;
+ $("displayName").value=profile.name||"";$("bio").value=profile.bio||"";
+ $("topAvatar").textContent=name[0].toUpperCase();$("profileAvatar").textContent=name[0].toUpperCase();
+}
+function saveAppearance(){
+ settings={...settings,theme:$("themeSelect").value,accent:$("accentPicker").value,up:$("upPicker").value,down:$("downPicker").value};
+ localStorage.setItem("wc-settings",JSON.stringify(settings));applyAppearance();setData(rawCandles);alert("Appearance updated.");
+}
+function applyAppearance(){
+ if(settings.theme==="light"){
+  document.documentElement.style.setProperty("--bg","#f1f2f5");
+  document.documentElement.style.setProperty("--panel","#ffffff");
+  document.documentElement.style.setProperty("--panel2","#f0f1f4");
+  document.documentElement.style.setProperty("--text","#17191f");
+  document.documentElement.style.setProperty("--muted","#686d78");
+  document.documentElement.style.setProperty("--border","#d9dce3");
+ }else{
+  document.documentElement.style.setProperty("--bg","#101114");
+  document.documentElement.style.setProperty("--panel","#181a20");
+  document.documentElement.style.setProperty("--panel2","#20232b");
+  document.documentElement.style.setProperty("--text","#f1f1f3");
+  document.documentElement.style.setProperty("--muted","#9296a3");
+  document.documentElement.style.setProperty("--border","#30333c");
+ }
+ if(settings.accent)document.documentElement.style.setProperty("--accent",settings.accent);
+ $("themeSelect").value=settings.theme||"dark";
+ $("accentPicker").value=settings.accent||"#d9ad55";
+ $("upPicker").value=settings.up||"#22c58b";
+ $("downPicker").value=settings.down||"#ef626c";
+ if(chart)chart.applyOptions({layout:{background:{color:settings.theme==="light"?"#ffffff":"#181a20"},textColor:settings.theme==="light"?"#333":"#aeb2bd"},grid:{vertLines:{color:settings.theme==="light"?"#e8e8ec":"#252830"},horzLines:{color:settings.theme==="light"?"#e8e8ec":"#252830"}}});
+}
+function clock(){$("clock").textContent=new Date().toLocaleTimeString()}
+setInterval(clock,1000);clock();
+
+initChart();
+applyProfile();applyAppearance();
+loadTickers();
+changeSymbol("BTCUSDT");
+setInterval(loadTickers,30000);
+setInterval(processOrders,3000);
+renderAccount();
+</script>
+</body>
+</html>
