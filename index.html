@@ -130,6 +130,18 @@ h1{font-size:25px;margin:0 0 7px;letter-spacing:-.7px}
 .reader-table{width:100%;border-collapse:collapse;font-size:12px;margin:10px 0}
 .reader-table td,.reader-table th{padding:9px;border:1px solid var(--border);text-align:left}
 @media(max-width:650px){.academy-lessons{grid-template-columns:1fr}.academy-path-head{align-items:flex-start}}
+
+/* Global stock directory */
+.stock-directory{margin-top:16px}
+.stock-search{display:grid;grid-template-columns:minmax(180px,1fr) 190px;gap:10px;margin:12px 0}
+.stock-search input,.stock-search select{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:11px;width:100%}
+.stock-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0 12px}
+.stock-table-wrap{max-height:520px;overflow:auto}
+.stock-row{cursor:pointer}
+.stock-row:hover{background:var(--panel2)}
+.stock-source{font-size:10px;color:var(--muted);line-height:1.6}
+@media(max-width:650px){.stock-search{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -159,7 +171,7 @@ h1{font-size:25px;margin:0 0 7px;letter-spacing:-.7px}
 
 <main class="main">
 <header class="topbar">
-  <div class="top-left"><b id="pageTitle">Overview</b><span class="status">● CRYPTO DATA</span></div>
+  <div class="top-left"><b id="pageTitle">Overview</b><span class="status">● CRYPTO DATA · STOCK DIRECTORY</span></div>
   <div class="top-right"><span class="small" id="clock"></span><div class="avatar" id="topAvatar">W</div></div>
 </header>
 
@@ -199,12 +211,23 @@ h1{font-size:25px;margin:0 0 7px;letter-spacing:-.7px}
   </div>
 </section>
 
+
 <section class="page" id="markets">
-  <h1>Markets</h1><div class="subtitle">Explore live public cryptocurrency markets.</div>
-  <div class="card">
-    <div class="section-head"><h2>Market watch</h2><span class="pill">Live crypto feed</span></div>
+  <h1>Markets</h1><div class="subtitle">Search the US stock universe and major international listings, alongside cryptocurrency markets.</div>
+  <div class="card stock-directory">
+    <div class="section-head"><h2>Global stock directory</h2><span class="pill" id="stockDirectoryStatus">Loading listings…</span></div>
+    <div class="stock-search">
+      <input id="stockSearch" type="search" placeholder="Search company name or ticker (e.g. Apple, AAPL, Toyota)…" autocomplete="off">
+      <select id="stockRegion"><option value="all">All markets</option><option value="US">United States</option><option value="Global">Major international</option></select>
+    </div>
+    <div class="stock-meta"><span class="small" id="stockCount">Preparing stock directory…</span><span class="stock-source">US listings sourced from Nasdaq Trader symbol directories. International list contains major cross-market listings.</span></div>
+    <div class="stock-table-wrap"><table class="table"><thead><tr><th>COMPANY</th><th>TICKER</th><th>EXCHANGE</th><th>MARKET</th></tr></thead><tbody id="stockRows"><tr><td colspan="4">Loading stock listings…</td></tr></tbody></table></div>
+    <div class="notice">This directory provides searchable security listings, not live stock quotes. Stock prices, historical chart feeds and exchange licensing are a separate data connection; this page will not invent or label unavailable prices as live.</div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="section-head"><h2>Cryptocurrency market watch</h2><span class="pill">Binance public feed</span></div>
     <div style="overflow-x:auto"><table class="table"><thead><tr><th>ASSET</th><th>PRICE</th><th>24H CHANGE</th><th>ACTION</th></tr></thead><tbody id="marketRows"></tbody></table></div>
-    <div class="notice">These are cryptocurrency markets from Binance. Stocks, ETFs, options and futures are not connected in this version.</div>
+    <div class="notice">Crypto prices are supplied by Binance. Stock listings above do not yet have a connected quote or chart provider.</div>
   </div>
 </section>
 
@@ -489,6 +512,79 @@ async function loadTickers(){
  }
 }
 
+
+/* Searchable US + major international stock directory.
+   US symbols are refreshed from the official Nasdaq Trader daily symbol files. */
+const WC_GLOBAL_STOCKS = [
+ ["ASML","ASML Holding","Euronext Amsterdam","Netherlands"],["AZN","AstraZeneca","Nasdaq / LSE","United Kingdom"],["BABA","Alibaba Group","NYSE","China"],["BHP","BHP Group","NYSE / ASX","Australia"],["BP","BP plc","NYSE / LSE","United Kingdom"],["CNI","Canadian National Railway","NYSE / TSX","Canada"],["COST","Costco Wholesale","Nasdaq","United States"],["DB","Deutsche Bank","NYSE / Xetra","Germany"],["DEO","Diageo","NYSE / LSE","United Kingdom"],["GSK","GSK plc","NYSE / LSE","United Kingdom"],["HSBC","HSBC Holdings","NYSE / LSE / HKEX","United Kingdom"],["IBN","ICICI Bank","NYSE / NSE","India"],["INFY","Infosys","NYSE / NSE","India"],["JD","JD.com","Nasdaq / HKEX","China"],["MELI","MercadoLibre","Nasdaq","Latin America"],["NVS","Novartis","NYSE / SIX","Switzerland"],["NVO","Novo Nordisk","NYSE / Nasdaq Copenhagen","Denmark"],["RIO","Rio Tinto","NYSE / LSE / ASX","United Kingdom"],["RY","Royal Bank of Canada","NYSE / TSX","Canada"],["SAP","SAP SE","NYSE / Xetra","Germany"],["SHEL","Shell plc","NYSE / LSE","United Kingdom"],["SHOP","Shopify","Nasdaq / TSX","Canada"],["SONY","Sony Group","NYSE / Tokyo","Japan"],["TM","Toyota Motor","NYSE / Tokyo","Japan"],["TSM","Taiwan Semiconductor Manufacturing","NYSE / TWSE","Taiwan"],["UL","Unilever","NYSE / LSE","United Kingdom"],["VALE","Vale S.A.","NYSE / B3","Brazil"],["VOD","Vodafone Group","Nasdaq / LSE","United Kingdom"],["BIDU","Baidu","Nasdaq / HKEX","China"],["PDD","PDD Holdings","Nasdaq","China"],["SE","Sea Limited","NYSE","Singapore"],["NTES","NetEase","Nasdaq / HKEX","China"],["TCEHY","Tencent Holdings","OTC","China"],["MITSY","Mitsubishi Corporation","OTC / Tokyo","Japan"],["SMFG","Sumitomo Mitsui Financial","NYSE / Tokyo","Japan"],["MUFG","Mitsubishi UFJ Financial","NYSE / Tokyo","Japan"],["SNY","Sanofi","Nasdaq / Euronext Paris","France"],["ORAN","Orange S.A.","NYSE / Euronext Paris","France"],["PBR","Petrobras","NYSE / B3","Brazil"],["TEF","Telefonica","NYSE / BME","Spain"],["BAYRY","Bayer AG","OTC / Frankfurt","Germany"],["DANOY","Danone","OTC / Euronext Paris","France"],["ERIX","Ericsson","Nasdaq Stockholm","Sweden"],["NOK","Nokia","NYSE / Nasdaq Helsinki","Finland"],["SONY","Sony Group","NYSE / Tokyo","Japan"],["LNVGY","Lenovo Group","OTC / HKEX","Hong Kong"],["CHT","Chunghwa Telecom","NYSE / TWSE","Taiwan"],["CP","Canadian Pacific Kansas City","NYSE / TSX","Canada"],["BMO","Bank of Montreal","NYSE / TSX","Canada"],["TD","Toronto-Dominion Bank","NYSE / TSX","Canada"],["BNS","Bank of Nova Scotia","NYSE / TSX","Canada"],["ENB","Enbridge","NYSE / TSX","Canada"]
+].map(x=>({symbol:x[0],name:x[1],exchange:x[2],region:"Global",country:x[3]}));
+let wcStockDirectory = [];
+let wcStockLoadPromise = null;
+function wcParseNasdaqFile(text, kind){
+ const lines=text.replace(/\r/g,"").split("\n");
+ const out=[];
+ for(const line of lines.slice(1)){
+  if(!line || line.startsWith("File Creation Time") || line.startsWith("Symbol|") || line.startsWith("ACT Symbol|")) continue;
+  const p=line.split("|");
+  if(kind==="nasdaq"){
+   const symbol=p[0],name=p[1],test=p[3],etf=p[6];
+   if(!symbol||!name||test!=="N"||etf==="Y"||symbol.includes("$"))continue;
+   out.push({symbol,name:name.replace(/ - Common Stock$/,"").replace(/ - Class [A-Z] Common Stock$/,""),exchange:"Nasdaq",region:"US",country:"United States"});
+  }else{
+   const symbol=p[0],name=p[1],exchangeCode=p[2],test=p[4],etf=p[5];
+   if(!symbol||!name||test!=="N"||etf==="Y"||symbol.includes("$"))continue;
+   const exchange=({N:"NYSE",A:"NYSE American",P:"NYSE Arca",Z:"Cboe BZX",V:"IEX"})[exchangeCode]||exchangeCode;
+   out.push({symbol,name:name.replace(/ - Common Stock$/,""),exchange,region:"US",country:"United States"});
+  }
+ }
+ return out;
+}
+async function wcLoadStockDirectory(){
+ if(wcStockLoadPromise)return wcStockLoadPromise;
+ wcStockLoadPromise=(async()=>{
+  const urls=[
+   ["https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt","nasdaq"],
+   ["https://www.nasdaqtrader.com/dynamic/SymDir/otherlisted.txt","other"]
+  ];
+  const results=await Promise.allSettled(urls.map(async item=>{
+   const response=await fetch(item[0],{cache:"no-store"});
+   if(!response.ok)throw new Error("Listing download HTTP "+response.status);
+   return wcParseNasdaqFile(await response.text(),item[1]);
+  }));
+  const us=results.filter(x=>x.status==="fulfilled").flatMap(x=>x.value);
+  const seen=new Set();
+  wcStockDirectory=[...us,...WC_GLOBAL_STOCKS].filter(x=>{
+   const key=x.region+":"+x.symbol;
+   if(seen.has(key))return false;seen.add(key);return true;
+  }).sort((a,b)=>a.name.localeCompare(b.name));
+  const succeeded=results.filter(x=>x.status==="fulfilled").length;
+  $("stockDirectoryStatus").textContent=succeeded===2?"US listings refreshed":"Partial directory";
+  if(!us.length){
+   $("stockDirectoryStatus").textContent="US directory unavailable";
+   $("stockDirectoryStatus").title="The browser could not retrieve Nasdaq Trader's symbol files. International major listings remain available.";
+  }
+  wcRenderStockDirectory();
+  return wcStockDirectory;
+ })().catch(err=>{
+  console.warn("Stock directory could not load",err);
+  wcStockDirectory=WC_GLOBAL_STOCKS.slice();
+  $("stockDirectoryStatus").textContent="International list only";
+  wcRenderStockDirectory();
+  return wcStockDirectory;
+ });
+ return wcStockLoadPromise;
+}
+function wcRenderStockDirectory(){
+ const q=($("stockSearch")?.value||"").trim().toLowerCase();
+ const region=$("stockRegion")?.value||"all";
+ const matches=wcStockDirectory.filter(x=>(region==="all"||x.region===region)&&(!q||(x.symbol+" "+x.name+" "+x.exchange+" "+(x.country||"")).toLowerCase().includes(q)));
+ const shown=matches.slice(0,500);
+ $("stockCount").textContent=matches.length.toLocaleString("en-US")+" matching listings"+(matches.length>500?" · showing first 500":"");
+ $("stockRows").innerHTML=shown.length?shown.map(x=>'<tr class="stock-row"><td><b>'+wcEsc(x.name)+'</b><div class="small">'+wcEsc(x.country||"")+'</div></td><td><b>'+wcEsc(x.symbol)+'</b></td><td>'+wcEsc(x.exchange)+'</td><td><span class="pill">'+(x.region==="US"?"United States":"International")+'</span></td></tr>').join(""):'<tr><td colspan="4">No matching listings. Try a ticker or a shorter company name.</td></tr>';
+}
+$("stockSearch")?.addEventListener("input",wcRenderStockDirectory);
+$("stockRegion")?.addEventListener("change",wcRenderStockDirectory);
+
 function placeOrder(side){
  const symbol=$("tradeSymbol").value,qty=+$("tradeQty").value,type=$("orderType").value;
  const price=prices[symbol],limit=+$("limitPrice").value;
@@ -607,6 +703,7 @@ setInterval(clock,1000);clock();
 initChart();
 applyProfile();applyAppearance();
 loadTickers();
+wcLoadStockDirectory();
 changeSymbol("BTCUSDT");
 setInterval(loadTickers,30000);
 setInterval(processOrders,3000);
