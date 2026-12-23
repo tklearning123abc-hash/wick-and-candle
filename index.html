@@ -404,7 +404,7 @@ async function loadCandles(){
    const tdInterval=({"1m":"1min","5m":"5min","15m":"15min","30m":"30min","1h":"1h","4h":"4h","1d":"1day","1w":"1week"})[interval]||"15min";
    const response=await fetch("/api/market?action=history&market="+(stockMarket==="Global"?"Global":"US")+"&symbol="+encodeURIComponent(currentSymbol)+"&interval="+encodeURIComponent(tdInterval),{cache:"no-store"});
    const result=await response.json();if(!response.ok)throw new Error(result.error||"Stock history unavailable");
-   const candles=(result.values||[]).map(v=>{let dt=String(v.datetime||"");if(!/[zZ]|[+-]\\d\\d:?\\d\\d$/.test(dt))dt+="Z";return {time:Math.floor(Date.parse(dt)/1000),open:+v.open,high:+v.high,low:+v.low,close:+v.close,volume:+(v.volume||0)}}).filter(c=>Number.isFinite(c.time)&&Number.isFinite(c.close)).reverse();
+   const candles=(result.values||[]).map(v=>{let dt=String(v.datetime||"");if(!/[zZ]|[+-]\d\d:?\d\d$/.test(dt))dt+="Z";return {time:Math.floor(Date.parse(dt)/1000),open:+v.open,high:+v.high,low:+v.low,close:+v.close,volume:+(v.volume||0)}}).filter(c=>Number.isFinite(c.time)&&Number.isFinite(c.close)).reverse();
    if(!candles.length)throw new Error("No historical stock candles were returned");
    setData(candles);$("connection").textContent="Stock history connected";$("dashPrice").textContent="Loading stock quote…";$("dashSymbol").textContent=currentSymbol;
    await wcLoadStockQuote();return;
@@ -438,7 +438,7 @@ function connectSocket(){
  if(stockQuoteTimer){clearInterval(stockQuoteTimer);stockQuoteTimer=null;}
  if(assetType==="stock"){
   $("chartDataNotice").innerHTML='Stock market data by <a href="https://twelvedata.com" target="_blank" rel="noopener">Twelve Data</a>. Public feed disabled until commercial and exchange licensing is approved.';
-  wcLoadStockQuote();stockQuoteTimer=setInterval(wcLoadStockQuote,15000);return;
+  wcLoadStockQuote().then(ready=>{if(ready&&assetType==="stock")stockQuoteTimer=setInterval(wcLoadStockQuote,15000);});return;
  }
  $("chartDataNotice").textContent="Crypto market data: Binance public API. Crypto prices are live; this is not a stock-market feed.";
  socket=new WebSocket(`wss://stream.binance.com:9443/ws/${currentSymbol.toLowerCase()}@kline_${interval}`);
@@ -466,9 +466,9 @@ async function wcLoadStockQuote(){
  try{
   const response=await fetch("/api/market?action=quote&market="+(stockMarket==="Global"?"Global":"US")+"&symbol="+encodeURIComponent(currentSymbol),{cache:"no-store"});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Stock quote unavailable");
-  updatePrice(data.price);$("connection").textContent="Stock quote · refreshed";
+  updatePrice(data.price);$("connection").textContent="Stock quote · refreshed";return true;
   $("chartDataNotice").innerHTML='Stock market data by <a href="https://twelvedata.com" target="_blank" rel="noopener">Twelve Data</a>. Quote refreshed periodically; provider timestamp: '+(data.timestamp?new Date(Number(data.timestamp)*1000).toLocaleTimeString():"not supplied")+'.';
- }catch(e){$("connection").textContent=e.message.includes("commercial-display")?"Awaiting commercial license":"Stock quote unavailable";$("dashPrice").textContent=e.message;}
+ }catch(e){$("connection").textContent=e.message.includes("commercial-display")?"Awaiting commercial license":"Stock quote unavailable";$("dashPrice").textContent=e.message;return false;}
 }
 function wcSelectStock(symbol,market){showPage("dashboard");changeSymbol(symbol,"stock",market||"US");}
 document.querySelectorAll("[data-interval]").forEach(b=>b.addEventListener("click",()=>{
